@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Folder,
   Tag as TagIcon,
-  Leaf,
+  Cloud,
   Plus,
   Search,
   Book,
@@ -30,7 +30,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRad
 function Logo() {
   return (
     <div className="flex items-center gap-2 text-primary">
-      <Leaf className="h-6 w-6" />
+      <Cloud className="h-6 w-6" />
       <h1 className="text-lg font-bold text-foreground">CloudBook</h1>
     </div>
   );
