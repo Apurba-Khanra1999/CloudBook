@@ -11,6 +11,7 @@ import {
   Book,
   Inbox,
   Trash2,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,8 @@ import { NoteEditor } from './note-editor';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+
 
 function Logo() {
   return (
@@ -58,11 +61,13 @@ export function VerdantNoteApp() {
     id: string | null;
   }>({ type: 'folder', id: 'inbox' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchTag, setSearchTag] = useState<string>('all');
   const { toast } = useToast();
 
   const filteredNotes = useMemo(() => {
     let notesToFilter = notes;
 
+    // 1. Sidebar filter
     if (filter.type === 'folder') {
         if(filter.id !== 'all' && filter.id) {
              notesToFilter = notes.filter(n => n.folderId === filter.id);
@@ -71,16 +76,22 @@ export function VerdantNoteApp() {
       notesToFilter = notes.filter(n => n.tags.includes(filter.id!));
     }
     
+    // 2. Search query filter
     if (searchQuery) {
-        return notesToFilter.filter(
+        notesToFilter = notesToFilter.filter(
             note =>
               note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
               note.content.toLowerCase().includes(searchQuery.toLowerCase())
           );
     }
+    
+    // 3. Search tag filter
+    if (searchTag && searchTag !== 'all') {
+        notesToFilter = notesToFilter.filter(note => note.tags.includes(searchTag));
+    }
 
     return notesToFilter.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  }, [notes, filter, searchQuery]);
+  }, [notes, filter, searchQuery, searchTag]);
   
   useEffect(() => {
     // If there are filtered notes, and no note is active, select the first one.
@@ -261,14 +272,34 @@ export function VerdantNoteApp() {
             </h1>
           </div>
           <div className="relative ml-auto flex-1 md:grow-0">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Search..."
-              className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+            <div className="relative flex items-center">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search..."
+                className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px] rounded-r-none"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="rounded-l-none -ml-px w-36 justify-between">
+                    <span className="truncate">{searchTag === 'all' ? 'All Tags' : tags.find(t => t.id === searchTag)?.name}</span>
+                    <ChevronDown className="h-4 w-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
+                  <DropdownMenuLabel>Filter by tag</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup value={searchTag} onValueChange={setSearchTag}>
+                    <DropdownMenuRadioItem value="all">All Tags</DropdownMenuRadioItem>
+                    {tags.map(tag => (
+                      <DropdownMenuRadioItem key={tag.id} value={tag.id}>{tag.name}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </header>
         <div className="flex flex-1 overflow-hidden">
@@ -326,5 +357,3 @@ export function VerdantNoteApp() {
     </div>
   );
 }
-
-    
