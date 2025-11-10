@@ -12,6 +12,7 @@ import {
   Inbox,
   Trash2,
   ChevronDown,
+  StickyNote,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,7 +60,7 @@ export function VerdantNoteApp() {
   const [filter, setFilter] = useState<{
     type: 'all' | 'folder' | 'tag';
     id: string | null;
-  }>({ type: 'folder', id: 'inbox' });
+  }>({ type: 'folder', id: 'notes' });
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTag, setSearchTag] = useState<string>('all');
   const { toast } = useToast();
@@ -142,7 +143,7 @@ export function VerdantNoteApp() {
       id: `note-${Date.now()}`,
       title: 'New Note',
       content: '',
-      folderId: filter.type === 'folder' && filter.id && filter.id !== 'all' ? filter.id : 'inbox',
+      folderId: filter.type === 'folder' && filter.id && filter.id !== 'all' ? filter.id : 'notes',
       tags: filter.type === 'tag' && filter.id ? [filter.id] : [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

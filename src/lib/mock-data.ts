@@ -1,9 +1,9 @@
 import { Folder, Note, Tag } from './types';
-import { Inbox, Book, Edit3, Trash2 } from 'lucide-react';
+import { Inbox, Book, Edit3, Trash2, StickyNote } from 'lucide-react';
 import { format } from 'date-fns';
 
 export const allFolders: Folder[] = [
-  { id: 'inbox', name: 'Inbox', icon: Inbox },
+  { id: 'notes', name: 'Notes', icon: StickyNote },
   { id: 'projects', name: 'Projects', icon: Book },
   { id: 'trash', name: 'Trash', icon: Trash2 },
 ];
@@ -52,7 +52,7 @@ A new paradigm in digital note-taking.
 1. Finalize budget for marketing campaign.
 2. Draft blog post for new feature launch.
 `,
-    folderId: 'inbox',
+    folderId: 'notes',
     tags: ['work', 'urgent'],
     createdAt: format(now, 'yyyy-MM-dd HH:mm'),
     updatedAt: format(now, 'yyyy-MM-dd HH:mm'),
@@ -66,7 +66,7 @@ A new paradigm in digital note-taking.
 - Cheese
 - Apples
 `,
-    folderId: 'inbox',
+    folderId: 'notes',
     tags: ['personal'],
     createdAt: format(now, 'yyyy-MM-dd HH:mm'),
     updatedAt: format(now, 'yyyy-MM-dd HH:mm'),
@@ -75,7 +75,7 @@ A new paradigm in digital note-taking.
     id: 'note-4',
     title: 'My novel idea',
     content: `A story about a cat who learns to code. It's a journey of self-discovery and debugging.`,
-    folderId: 'inbox',
+    folderId: 'notes',
     tags: ['personal', 'ideas'],
     createdAt: format(now, 'yyyy-MM-dd HH:mm'),
     updatedAt: format(now, 'yyyy-MM-dd HH:mm'),
