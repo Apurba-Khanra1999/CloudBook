@@ -47,10 +47,25 @@ function Logo() {
   );
 }
 
+const tagColors = [
+    'text-blue-500',
+    'text-green-500',
+    'text-yellow-500',
+    'text-red-500',
+    'text-purple-500',
+    'text-pink-500',
+    'text-indigo-500',
+    'text-gray-500',
+];
+
+function getRandomTagColor() {
+    return tagColors[Math.floor(Math.random() * tagColors.length)];
+}
+
 export function VerdantNoteApp() {
   const [notes, setNotes] = useState<Note[]>(allNotes);
   const [folders] = useState<FolderType[]>(allFolders);
-  const [tags] = useState<TagType[]>(allTags);
+  const [tags, setTags] = useState<TagType[]>(allTags);
 
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [filter, setFilter] = useState<{
@@ -66,8 +81,8 @@ export function VerdantNoteApp() {
     let notesToFilter = notes;
 
     if (filter.type === 'folder') {
-        if(filter.id !== 'all') {
-            notesToFilter = notes.filter(n => n.folderId === filter.id);
+        if(filter.id !== 'all' && filter.id) {
+             notesToFilter = notes.filter(n => n.folderId === filter.id);
         }
     } else if (filter.type === 'tag') {
       notesToFilter = notes.filter(n => n.tags.includes(filter.id!));
@@ -85,11 +100,9 @@ export function VerdantNoteApp() {
   }, [notes, filter, searchQuery]);
   
   useEffect(() => {
-    // When switching to desktop, if no note is selected, select the first one.
     if (!isMobile && !activeNoteId && filteredNotes.length > 0) {
       setActiveNoteId(filteredNotes[0].id);
     }
-    // When switching to mobile, ensure we are in the correct view
     if (isMobile) {
         setIsNoteView(activeNoteId !== null);
     } else {
@@ -109,11 +122,11 @@ export function VerdantNoteApp() {
   };
   
   const handleNoteDelete = (noteId: string) => {
+    const noteToDelete = notes.find(n => n.id === noteId);
     setNotes(notes => notes.filter(n => n.id !== noteId));
     toast({
         title: "Note deleted",
-        description: "The note has been successfully deleted.",
-        variant: "destructive"
+        description: `The note "${noteToDelete?.title || 'Untitled'}" has been moved to trash.`,
     });
     if (activeNoteId === noteId) {
         const remainingNotes = filteredNotes.filter(n => n.id !== noteId);
@@ -142,10 +155,30 @@ export function VerdantNoteApp() {
     };
     setNotes([newNote, ...notes]);
     setActiveNoteId(newNote.id);
+    if(isMobile) {
+        setIsNoteView(true);
+    }
     toast({
         title: "Note created",
         description: "A new note has been added to your notebook.",
       });
+  };
+
+  const handleTagCreate = (tagName: string) => {
+    if (tagName && !tags.find(t => t.name.toLowerCase() === tagName.toLowerCase())) {
+        const newTag: TagType = {
+            id: tagName.toLowerCase().replace(/\s/g, '-'),
+            name: tagName,
+            color: getRandomTagColor(),
+        };
+        setTags([...tags, newTag]);
+        toast({
+            title: "Tag created",
+            description: `The tag "${tagName}" has been created.`,
+        });
+        return newTag;
+    }
+    return undefined;
   };
 
   const activeNote = useMemo(() => notes.find(n => n.id === activeNoteId), [
@@ -155,26 +188,39 @@ export function VerdantNoteApp() {
 
   const MainSidebar = () => (
      <Sidebar>
-        <SidebarHeader>
+        <SidebarHeader className="h-14 justify-center">
           <Logo />
+          <div className="flex-1" />
+          <SidebarTrigger className="hidden md:flex" />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
-            <Button variant="default" className="w-full" onClick={handleNewNote}>
-              <Plus className="mr-2 h-4 w-4" />
-              New Note
+            <Button variant="default" className="w-full justify-center" onClick={handleNewNote}>
+              <Plus />
+              <span className="group-data-[collapsible=icon]:hidden">New Note</span>
             </Button>
           </SidebarGroup>
           <SidebarGroup>
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                    onClick={() => setFilter({ type: 'folder', id: 'all' })}
+                    isActive={filter.type === 'folder' && filter.id === 'all'}
+                    tooltip="All Notes"
+                >
+                    <Book />
+                    <span className="group-data-[collapsible=icon]:hidden">All Notes</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               {folders.map(folder => (
                 <SidebarMenuItem key={folder.id}>
                   <SidebarMenuButton
                     onClick={() => setFilter({ type: 'folder', id: folder.id })}
                     isActive={filter.type === 'folder' && filter.id === folder.id}
+                    tooltip={folder.name}
                   >
-                    <folder.icon className="h-4 w-4" />
-                    <span>{folder.name}</span>
+                    <folder.icon />
+                    <span className="group-data-[collapsible=icon]:hidden">{folder.name}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -188,9 +234,10 @@ export function VerdantNoteApp() {
                   <SidebarMenuButton
                     onClick={() => setFilter({ type: 'tag', id: tag.id })}
                     isActive={filter.type === 'tag' && filter.id === tag.id}
+                    tooltip={tag.name}
                   >
-                    <TagIcon className={cn("h-4 w-4", tag.color)} />
-                    <span>{tag.name}</span>
+                    <TagIcon className={cn(tag.color)} />
+                    <span className="group-data-[collapsible=icon]:hidden">{tag.name}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -198,9 +245,9 @@ export function VerdantNoteApp() {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 p-2">
             <Avatar className="h-8 w-8">
-              <AvatarImage src="https://picsum.photos/seed/1/100/100" />
+              <AvatarImage src="https://picsum.photos/seed/1/100/100" data-ai-hint="profile avatar" />
               <AvatarFallback>VN</AvatarFallback>
             </Avatar>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
@@ -212,15 +259,27 @@ export function VerdantNoteApp() {
       </Sidebar>
   )
 
+  const getFilterName = () => {
+    if (filter.type === 'folder') {
+        if(filter.id === 'all') return 'All Notes';
+        return folders.find(f => f.id === filter.id)?.name;
+    }
+    if (filter.type === 'tag') {
+        return tags.find(t => t.id === filter.id)?.name;
+    }
+    return 'All Notes';
+  }
+
   return (
     <SidebarProvider>
       <MainSidebar />
-      <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 md:pl-16">
+      <SidebarInset className="max-h-screen">
+      <div className={cn("flex-1 flex flex-col min-h-0", isMobile && !isNoteView ? 'hidden' : 'flex')}>
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 md:px-4">
           <SidebarTrigger className="md:hidden"/>
           <div className="flex-1">
             <h1 className="text-lg font-semibold tracking-tight">
-              {filter.type === 'folder' ? folders.find(f => f.id === filter.id)?.name : tags.find(t => t.id === filter.id)?.name}
+              {getFilterName()}
             </h1>
           </div>
           <div className="relative ml-auto flex-1 md:grow-0">
@@ -234,7 +293,7 @@ export function VerdantNoteApp() {
             />
           </div>
         </header>
-        <main className="flex flex-1 overflow-hidden">
+        <div className="flex flex-1 overflow-hidden">
             <div
             className={cn(
                 'w-full flex-col border-r bg-background/95 md:w-80 lg:w-96 md:flex',
@@ -286,10 +345,17 @@ export function VerdantNoteApp() {
                     </Button>
                 </div>
             )}
-            <NoteEditor note={activeNote} onNoteUpdate={handleNoteUpdate} onNoteDelete={handleNoteDelete} />
+            <NoteEditor 
+                note={activeNote} 
+                onNoteUpdate={handleNoteUpdate} 
+                onNoteDelete={handleNoteDelete}
+                allTags={tags}
+                onTagCreate={handleTagCreate}
+            />
             </div>
-        </main>
-      </div>
+        </div>
+        </div>
+      </SidebarInset>
     </SidebarProvider>
   );
 }

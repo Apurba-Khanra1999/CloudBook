@@ -6,7 +6,7 @@ import type { Note, Tag } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Edit3, Tag as TagIcon, Trash2 } from 'lucide-react';
+import { Edit3, Tag as TagIcon, Trash2, Plus } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -14,18 +14,20 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
-import { allTags } from '@/lib/mock-data';
+import { Separator } from './ui/separator';
 
 interface NoteEditorProps {
   note: Note | undefined | null;
   onNoteUpdate: (updatedNote: Note) => void;
   onNoteDelete: (noteId: string) => void;
+  allTags: Tag[];
+  onTagCreate: (tagName: string) => Tag | undefined;
 }
 
-export function NoteEditor({ note, onNoteUpdate, onNoteDelete }: NoteEditorProps) {
+export function NoteEditor({ note, onNoteUpdate, onNoteDelete, allTags, onTagCreate }: NoteEditorProps) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [tags, setTags] = useState<Tag[]>(allTags);
+  const [newTagName, setNewTagName] = useState('');
 
   useEffect(() => {
     if (note) {
@@ -59,6 +61,16 @@ export function NoteEditor({ note, onNoteUpdate, onNoteDelete }: NoteEditorProps
       ? note.tags.filter(t => t !== tagId)
       : [...note.tags, tagId];
     onNoteUpdate({ ...note, tags: newTags, updatedAt: new Date().toISOString() });
+  };
+
+  const handleCreateTag = () => {
+    if (newTagName.trim()) {
+        const newTag = onTagCreate(newTagName.trim());
+        if (newTag && note) {
+            handleTagToggle(newTag.id);
+        }
+        setNewTagName('');
+    }
   };
 
   const handleDelete = () => {
@@ -103,26 +115,41 @@ export function NoteEditor({ note, onNoteUpdate, onNoteDelete }: NoteEditorProps
                             <TagIcon className="h-5 w-5" />
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-56">
+                    <PopoverContent className="w-64">
                         <div className="grid gap-4">
                             <h4 className="font-medium leading-none">Tags</h4>
-                            <div className="grid gap-2">
-                                {tags.map((tag) => (
-                                    <div key={tag.id} className="flex items-center space-x-2">
-                                        <Checkbox
-                                            id={`tag-${tag.id}`}
-                                            checked={note.tags.includes(tag.id)}
-                                            onCheckedChange={() => handleTagToggle(tag.id)}
-                                        />
-                                        <label
-                                            htmlFor={`tag-${tag.id}`}
-                                            className="flex items-center gap-2 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                        >
-                                            <TagIcon className={cn("h-4 w-4", tag.color)} />
-                                            {tag.name}
-                                        </label>
-                                    </div>
-                                ))}
+                            <ScrollArea className="h-40">
+                              <div className="grid gap-2 p-1">
+                                  {allTags.map((tag) => (
+                                      <div key={tag.id} className="flex items-center space-x-2">
+                                          <Checkbox
+                                              id={`tag-${tag.id}`}
+                                              checked={note.tags.includes(tag.id)}
+                                              onCheckedChange={() => handleTagToggle(tag.id)}
+                                          />
+                                          <label
+                                              htmlFor={`tag-${tag.id}`}
+                                              className="flex items-center gap-2 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                          >
+                                              <TagIcon className={cn("h-4 w-4", tag.color)} />
+                                              {tag.name}
+                                          </label>
+                                      </div>
+                                  ))}
+                              </div>
+                            </ScrollArea>
+                            <Separator />
+                             <div className="space-y-2">
+                                <p className="text-sm font-medium">New Tag</p>
+                                <div className="flex gap-2">
+                                    <Input 
+                                        placeholder="Tag name" 
+                                        value={newTagName} 
+                                        onChange={(e) => setNewTagName(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleCreateTag()}
+                                    />
+                                    <Button size="icon" variant="outline" onClick={handleCreateTag}><Plus className="h-4 w-4" /></Button>
+                                </div>
                             </div>
                         </div>
                     </PopoverContent>
@@ -152,7 +179,7 @@ export function NoteEditor({ note, onNoteUpdate, onNoteDelete }: NoteEditorProps
 
         <div className="mb-4 flex flex-wrap gap-2">
             {note.tags.map(tagId => {
-                const tag = tags.find(t => t.id === tagId);
+                const tag = allTags.find(t => t.id === tagId);
                 if (!tag) return null;
                 return <Badge key={tagId} variant="secondary" className="flex items-center gap-1.5"><TagIcon className={cn("h-3 w-3", tag.color)} />{tag.name}</Badge>
             })}
