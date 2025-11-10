@@ -14,7 +14,6 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarInset,
-  useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Folder,
@@ -34,6 +33,7 @@ import { NoteEditor } from './note-editor';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
 
 function Logo() {
   return (
@@ -59,6 +59,28 @@ export function VerdantNoteApp() {
   const [isNoteView, setIsNoteView] = useState(false);
   const { toast } = useToast();
 
+  const filteredNotes = useMemo(() => {
+    let notesToFilter = notes;
+
+    if (filter.type === 'folder') {
+        if(filter.id !== 'all') {
+            notesToFilter = notes.filter(n => n.folderId === filter.id);
+        }
+    } else if (filter.type === 'tag') {
+      notesToFilter = notes.filter(n => n.tags.includes(filter.id!));
+    }
+    
+    if (searchQuery) {
+        return notesToFilter.filter(
+            note =>
+              note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              note.content.toLowerCase().includes(searchQuery.toLowerCase())
+          );
+    }
+
+    return notesToFilter.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  }, [notes, filter, searchQuery]);
+
   useEffect(() => {
     if (!isMobile) {
       setIsNoteView(true);
@@ -66,6 +88,17 @@ export function VerdantNoteApp() {
         setIsNoteView(activeNoteId !== null);
     }
   }, [isMobile, activeNoteId]);
+
+  useEffect(() => {
+    // When switching to desktop, if no note is selected, select the first one.
+    if (!isMobile && !activeNoteId && filteredNotes.length > 0) {
+      setActiveNoteId(filteredNotes[0].id);
+    }
+    // When switching to mobile, ensure we are in the correct view
+    if (isMobile) {
+        setIsNoteView(activeNoteId !== null);
+    }
+  }, [isMobile, activeNoteId, filteredNotes]);
 
   const handleSelectNote = (noteId: string) => {
     setActiveNoteId(noteId);
@@ -75,7 +108,7 @@ export function VerdantNoteApp() {
   };
 
   const handleNoteUpdate = (updatedNote: Note) => {
-    setNotes(notes.map(n => (n.id === updatedNote.id ? updatedNote : n)));
+    setNotes(notes.map(n => (n.id === updatedNote.id ? updatedNote : n)).sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
   };
 
   const handleNewNote = () => {
@@ -100,26 +133,6 @@ export function VerdantNoteApp() {
     notes,
     activeNoteId,
   ]);
-
-  const filteredNotes = useMemo(() => {
-    let notesToFilter = notes;
-
-    if (filter.type === 'folder') {
-      notesToFilter = notes.filter(n => n.folderId === filter.id);
-    } else if (filter.type === 'tag') {
-      notesToFilter = notes.filter(n => n.tags.includes(filter.id!));
-    }
-    
-    if (searchQuery) {
-        return notesToFilter.filter(
-            note =>
-              note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              note.content.toLowerCase().includes(searchQuery.toLowerCase())
-          );
-    }
-
-    return notesToFilter;
-  }, [notes, filter, searchQuery]);
 
   const MainSidebar = () => (
      <Sidebar>
@@ -183,70 +196,80 @@ export function VerdantNoteApp() {
   return (
     <SidebarProvider>
       <MainSidebar />
-      <div className="md:pl-[var(--sidebar-width)] transition-all duration-200 ease-in-out group-data-[collapsible=icon]/sidebar-wrapper:md:pl-[var(--sidebar-width-icon)]">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:px-6 md:hidden">
-        <SidebarTrigger />
-        <Logo />
-      </header>
-        <div className="flex h-[calc(100vh-3.5rem)] md:h-screen">
+      <div className="flex flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 sm:px-6 md:pl-16">
+          <SidebarTrigger className="md:hidden"/>
+          <div className="flex-1">
+            <h1 className="text-lg font-semibold tracking-tight">
+              {filter.type === 'folder' ? folders.find(f => f.id === filter.id)?.name : tags.find(t => t.id === filter.id)?.name}
+            </h1>
+          </div>
+          <div className="relative ml-auto flex-1 md:grow-0">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search..."
+              className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </header>
+        <main className="flex flex-1 overflow-hidden">
             <div
             className={cn(
-                'w-full flex-col border-r bg-background/95 backdrop-blur-sm md:w-80 lg:w-96',
+                'w-full flex-col border-r bg-background/95 md:w-80 lg:w-96 md:flex',
                 isMobile && isNoteView ? 'hidden' : 'flex'
             )}
             >
-            <div className="p-4">
-                <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                    type="search"
-                    placeholder="Search notes..."
-                    className="pl-8 w-full"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                </div>
-            </div>
             <ScrollArea className="flex-1">
-                <div className="p-4 pt-0">
-                {filteredNotes.map(note => (
+                <div className="p-2">
+                {filteredNotes.length > 0 ? (
+                  filteredNotes.map(note => (
                     <button
-                    key={note.id}
-                    onClick={() => handleSelectNote(note.id)}
-                    className={cn(
-                        'block w-full text-left p-3 rounded-lg transition-colors',
-                        activeNoteId === note.id
-                        ? 'bg-primary/10'
-                        : 'hover:bg-accent'
-                    )}
+                      key={note.id}
+                      onClick={() => handleSelectNote(note.id)}
+                      className={cn(
+                          'block w-full text-left p-3 rounded-lg transition-colors',
+                          activeNoteId === note.id
+                          ? 'bg-primary/10'
+                          : 'hover:bg-accent'
+                      )}
                     >
-                    <h3 className="font-semibold text-sm truncate">{note.title}</h3>
-                    <p className="text-xs text-muted-foreground line-clamp-2">
-                        {note.content.replace(/#/g, '').trim().split('\n')[0] || "No additional content"}
-                    </p>
-                    <time className="text-xs text-muted-foreground/80 mt-1 block">{note.updatedAt}</time>
+                      <h3 className="font-semibold text-sm truncate mb-1">{note.title || "Untitled Note"}</h3>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mb-1">
+                          {note.content.replace(/#/g, '').trim().split('\n')[0] || "No additional content"}
+                      </p>
+                      <time className="text-xs text-muted-foreground/80 mt-1 block">
+                          {formatDistanceToNow(new Date(note.updatedAt), { addSuffix: true })}
+                      </time>
                     </button>
-                ))}
+                  ))
+                ) : (
+                  <div className="text-center p-8 text-sm text-muted-foreground">
+                    No notes found.
+                  </div>
+                )}
                 </div>
             </ScrollArea>
             </div>
             <div
             className={cn(
-                'flex-1 flex-col',
+                'flex-1 flex flex-col',
                 isMobile && !isNoteView ? 'hidden' : 'flex'
             )}
             >
             {isMobile && activeNote && (
-                <div className="p-2 border-b">
+                <div className="p-2 border-b bg-background">
                     <Button variant="ghost" size="sm" onClick={() => setActiveNoteId(null)}>
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to list
+                        Back
                     </Button>
                 </div>
             )}
             <NoteEditor note={activeNote} onNoteUpdate={handleNoteUpdate} />
             </div>
-        </div>
+        </main>
       </div>
     </SidebarProvider>
   );
