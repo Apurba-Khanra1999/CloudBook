@@ -22,6 +22,9 @@ import {
   Plus,
   Search,
   ArrowLeft,
+  Book,
+  Inbox,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -80,15 +83,7 @@ export function VerdantNoteApp() {
 
     return notesToFilter.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }, [notes, filter, searchQuery]);
-
-  useEffect(() => {
-    if (!isMobile) {
-      setIsNoteView(true);
-    } else {
-        setIsNoteView(activeNoteId !== null);
-    }
-  }, [isMobile, activeNoteId]);
-
+  
   useEffect(() => {
     // When switching to desktop, if no note is selected, select the first one.
     if (!isMobile && !activeNoteId && filteredNotes.length > 0) {
@@ -97,6 +92,8 @@ export function VerdantNoteApp() {
     // When switching to mobile, ensure we are in the correct view
     if (isMobile) {
         setIsNoteView(activeNoteId !== null);
+    } else {
+        setIsNoteView(true);
     }
   }, [isMobile, activeNoteId, filteredNotes]);
 
@@ -110,13 +107,35 @@ export function VerdantNoteApp() {
   const handleNoteUpdate = (updatedNote: Note) => {
     setNotes(notes.map(n => (n.id === updatedNote.id ? updatedNote : n)).sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
   };
+  
+  const handleNoteDelete = (noteId: string) => {
+    setNotes(notes => notes.filter(n => n.id !== noteId));
+    toast({
+        title: "Note deleted",
+        description: "The note has been successfully deleted.",
+        variant: "destructive"
+    });
+    if (activeNoteId === noteId) {
+        const remainingNotes = filteredNotes.filter(n => n.id !== noteId);
+        if (remainingNotes.length > 0) {
+            const currentIndex = filteredNotes.findIndex(n => n.id === noteId);
+            const nextNote = remainingNotes[Math.min(currentIndex, remainingNotes.length - 1)];
+            setActiveNoteId(nextNote.id);
+        } else {
+            setActiveNoteId(null);
+        }
+    }
+    if (isMobile) {
+        setIsNoteView(false);
+    }
+};
 
   const handleNewNote = () => {
     const newNote: Note = {
       id: `note-${Date.now()}`,
       title: 'New Note',
       content: '',
-      folderId: filter.type === 'folder' && filter.id ? filter.id : 'inbox',
+      folderId: filter.type === 'folder' && filter.id && filter.id !== 'all' ? filter.id : 'inbox',
       tags: filter.type === 'tag' && filter.id ? [filter.id] : [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -162,7 +181,7 @@ export function VerdantNoteApp() {
             </SidebarMenu>
           </SidebarGroup>
           <SidebarGroup>
-             <h3 className="px-2 text-sm font-medium text-muted-foreground mb-2 group-data-[collapsible=icon]:hidden">Tags</h3>
+             <h3 className="px-2 text-xs font-medium text-muted-foreground mb-2 group-data-[collapsible=icon]:hidden">Tags</h3>
             <SidebarMenu>
               {tags.map(tag => (
                 <SidebarMenuItem key={tag.id}>
@@ -197,7 +216,7 @@ export function VerdantNoteApp() {
     <SidebarProvider>
       <MainSidebar />
       <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 sm:px-6 md:pl-16">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 md:pl-16">
           <SidebarTrigger className="md:hidden"/>
           <div className="flex-1">
             <h1 className="text-lg font-semibold tracking-tight">
@@ -267,7 +286,7 @@ export function VerdantNoteApp() {
                     </Button>
                 </div>
             )}
-            <NoteEditor note={activeNote} onNoteUpdate={handleNoteUpdate} />
+            <NoteEditor note={activeNote} onNoteUpdate={handleNoteUpdate} onNoteDelete={handleNoteDelete} />
             </div>
         </main>
       </div>
