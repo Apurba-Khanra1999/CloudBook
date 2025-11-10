@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'VerdantNote',
+  title: 'CloudBook',
   description: 'A sophisticated digital notepad for focused note-taking.',
 };
 

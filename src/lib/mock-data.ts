@@ -22,7 +22,7 @@ export const allNotes: Note[] = [
     id: 'note-1',
     title: 'Project Proposal',
     content: `
-# Project VerdantNote Proposal
+# Project CloudBook Proposal
 
 ## 1. Introduction
 A new paradigm in digital note-taking.

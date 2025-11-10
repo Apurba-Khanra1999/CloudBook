@@ -31,7 +31,7 @@ function Logo() {
   return (
     <div className="flex items-center gap-2 text-primary">
       <Leaf className="h-6 w-6" />
-      <h1 className="text-lg font-bold text-foreground">VerdantNote</h1>
+      <h1 className="text-lg font-bold text-foreground">CloudBook</h1>
     </div>
   );
 }
@@ -51,7 +51,7 @@ function getRandomTagColor() {
     return tagColors[Math.floor(Math.random() * tagColors.length)];
 }
 
-export function VerdantNoteApp() {
+export function CloudBookApp() {
   const [notes, setNotes] = useState<Note[]>(allNotes);
   const [folders] = useState<FolderType[]>(allFolders);
   const [tags, setTags] = useState<TagType[]>(allTags);
@@ -251,11 +251,11 @@ export function VerdantNoteApp() {
           <div className="flex items-center gap-2">
             <Avatar className="h-8 w-8">
               <AvatarImage src="https://picsum.photos/seed/1/100/100" data-ai-hint="profile avatar" />
-              <AvatarFallback>VN</AvatarFallback>
+              <AvatarFallback>CB</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
                 <span className="text-sm font-semibold">User</span>
-                <span className="text-xs text-muted-foreground">user@verdant.com</span>
+                <span className="text-xs text-muted-foreground">user@cloudbook.com</span>
             </div>
           </div>
         </div>

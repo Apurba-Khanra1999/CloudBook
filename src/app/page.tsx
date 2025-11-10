@@ -1,5 +1,5 @@
-import { VerdantNoteApp } from "@/components/verdant-note-app";
+import { CloudBookApp } from "@/components/cloud-book-app";
 
 export default function Home() {
-  return <VerdantNoteApp />;
+  return <CloudBookApp />;
 }
