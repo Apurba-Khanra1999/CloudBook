@@ -100,13 +100,25 @@ export function VerdantNoteApp() {
   }, [notes, filter, searchQuery]);
   
   useEffect(() => {
+    // If we are not on mobile, there are filtered notes, and no note is active, select the first one.
     if (!isMobile && !activeNoteId && filteredNotes.length > 0) {
       setActiveNoteId(filteredNotes[0].id);
     }
+    // If an active note is selected that is NOT in the filtered list, deselect it.
+    if (activeNoteId && !filteredNotes.some(n => n.id === activeNoteId)) {
+        setActiveNoteId(null);
+    }
+    
+    // Auto-select first note if list changes and nothing is selected
+    if (!isMobile && !activeNoteId && filteredNotes.length > 0) {
+        setActiveNoteId(filteredNotes[0].id);
+    }
+  
+    // Control note view visibility on mobile
     if (isMobile) {
-        setIsNoteView(activeNoteId !== null);
+      setIsNoteView(activeNoteId !== null);
     } else {
-        setIsNoteView(true);
+      setIsNoteView(true); // Always show note view on desktop
     }
   }, [isMobile, activeNoteId, filteredNotes]);
 
@@ -178,7 +190,8 @@ export function VerdantNoteApp() {
         });
         return newTag;
     }
-    return undefined;
+    // If tag exists, return it to be added to the note
+    return tags.find(t => t.name.toLowerCase() === tagName.toLowerCase());
   };
 
   const activeNote = useMemo(() => notes.find(n => n.id === activeNoteId), [
@@ -187,9 +200,14 @@ export function VerdantNoteApp() {
   ]);
 
   const MainSidebar = () => (
-     <Sidebar>
+     <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center">
-          <Logo />
+          <div className="group-data-[collapsible=icon]:hidden">
+            <Logo />
+          </div>
+          <div className="hidden group-data-[collapsible=icon]:flex">
+             <Leaf className="h-6 w-6 text-primary" />
+          </div>
           <div className="flex-1" />
           <SidebarTrigger className="hidden md:flex" />
         </SidebarHeader>
@@ -274,7 +292,7 @@ export function VerdantNoteApp() {
     <SidebarProvider>
       <MainSidebar />
       <SidebarInset className="max-h-screen">
-      <div className={cn("flex-1 flex flex-col min-h-0", isMobile && !isNoteView ? 'hidden' : 'flex')}>
+      <div className={cn("flex-1 flex flex-col min-h-0", isMobile && isNoteView ? 'hidden' : 'flex')}>
       <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 md:px-4">
           <SidebarTrigger className="md:hidden"/>
           <div className="flex-1">
@@ -359,5 +377,3 @@ export function VerdantNoteApp() {
     </SidebarProvider>
   );
 }
-
-    

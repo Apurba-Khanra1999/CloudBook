@@ -5,7 +5,6 @@ import { format } from 'date-fns';
 export const allFolders: Folder[] = [
   { id: 'inbox', name: 'Inbox', icon: Inbox },
   { id: 'projects', name: 'Projects', icon: Book },
-  { id: 'drafts', name: 'Drafts', icon: Edit3 },
   { id: 'trash', name: 'Trash', icon: Trash2 },
 ];
 
@@ -76,7 +75,7 @@ A new paradigm in digital note-taking.
     id: 'note-4',
     title: 'My novel idea',
     content: `A story about a cat who learns to code. It's a journey of self-discovery and debugging.`,
-    folderId: 'drafts',
+    folderId: 'inbox',
     tags: ['personal', 'ideas'],
     createdAt: format(now, 'yyyy-MM-dd HH:mm'),
     updatedAt: format(now, 'yyyy-MM-dd HH:mm'),
