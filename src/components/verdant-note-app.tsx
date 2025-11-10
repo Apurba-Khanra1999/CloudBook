@@ -359,3 +359,5 @@ export function VerdantNoteApp() {
     </SidebarProvider>
   );
 }
+
+    
